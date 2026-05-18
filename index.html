@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>薩提爾模式 — 歸納自我世界觀 互動式復盤筆記</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&family=Noto+Serif+TC:wght@400;700;900&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:#8b7355;font-family:'Noto Sans TC',sans-serif}
+
+:root{
+  --paper:#f5f0e1;
+  --paper-dark:#e8dcc8;
+  --ink:#2c2416;
+  --ink-dim:rgba(44,36,22,0.5);
+  --ink-light:rgba(44,36,22,0.25);
+  --accent:#c0392b;
+  --accent-bg:rgba(192,57,43,0.08);
+  --blue:#2980b9;
+  --blue-bg:rgba(41,128,185,0.1);
+  --green:#27ae60;
+  --green-bg:rgba(39,174,96,0.1);
+  --orange:#e67e22;
+  --orange-bg:rgba(230,126,34,0.1);
+  --purple:#8e44ad;
+  --purple-bg:rgba(142,68,173,0.1);
+  --line:rgba(44,36,22,0.08);
+  --ring-shadow:rgba(0,0,0,0.3);
+}
+
+.notebook{
+  position:fixed;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  perspective:1800px;
+}
+
+.book{
+  position:relative;
+  width:min(92vw,960px);
+  height:min(88vh,680px);
+  transform-style:preserve-3d;
+}
+
+/* Ring binding */
+.rings{
+  position:absolute;
+  left:-18px;top:0;bottom:0;
+  width:36px;z-index:100;
+  display:flex;flex-direction:column;
+  justify-content:space-evenly;
+  align-items:center;
+  pointer-events:none;
+}
+.ring{
+  width:28px;height:28px;
+  border:3px solid #888;
+  border-radius:50%;
+  background:linear-gradient(135deg,#bbb 0%,#999 40%,#ddd 60%,#aaa 100%);
+  box-shadow:
+    0 2px 4px var(--ring-shadow),
+    inset 0 1px 2px rgba(255,255,255,0.3);
+  position:relative;
+}
+.ring::after{
+  content:'';position:absolute;
+  width:6px;height:6px;border-radius:50%;
+  background:rgba(255,255,255,0.5);
+  top:4px;left:5px;
+}
+
+/* Pages */
+.page{
+  position:absolute;inset:0;
+  background:var(--paper);
+  border-radius:0 8px 8px 0;
+  padding:48px 48px 48px 64px;
+  box-shadow:
+    2px 2px 12px rgba(0,0,0,0.15),
+    inset -2px 0 8px rgba(0,0,0,0.03);
+  transform-origin:left center;
+  transition:transform 0.8s cubic-bezier(0.645,0.045,0.355,1),
+             opacity 0.4s ease,
+             box-shadow 0.8s ease;
+  backface-visibility:hidden;
+  overflow-y:auto;
+  cursor:pointer;
+  opacity:0;
+  pointer-events:none;
+  transform:rotateY(-180deg);
+}
+.page.active{
+  opacity:1;pointer-events:auto;
+  transform:rotateY(0deg);
+  z-index:10;
+}
+.page.flipped{
+  transform:rotateY(-180deg);
+  opacity:0;
+  pointer-events:none;
+  z-index:5;
+}
+.page.incoming{
+  transform:rotateY(30deg);
+  opacity:0;
+}
+
+/* Left margin line */
+.page::before{
+  content:'';position:absolute;
+  left:52px;top:0;bottom:0;width:2px;
+  background:rgba(192,57,43,0.15);
+}
+
+/* Horizontal lines */
+.page::after{
+  content:'';position:absolute;
+  left:52px;right:0;top:0;bottom:0;
+  background:repeating-linear-gradient(
+    to bottom,
+    transparent 0,transparent 31px,
+    var(--line) 31px,var(--line) 32px
+  );
+  pointer-events:none;
+  z-index:0;
+}
+
+.page>*{position:relative;z-index:1}
+
+/* Page number */
+.page-num{
+  position:absolute;bottom:16px;right:24px;
+  font-size:0.75rem;color:var(--ink-dim);
+  z-index:2;
+}
+
+/* Scrollbar */
+.page::-webkit-scrollbar{width:4px}
+.page::-webkit-scrollbar-track{background:transparent}
+.page::-webkit-scrollbar-thumb{background:var(--ink-light);border-radius:2px}
+
+/* Typography */
+h1{
+  font-family:'Noto Serif TC',serif;
+  font-size:clamp(2rem,4.5vw,3.2rem);
+  font-weight:900;color:var(--ink);
+  line-height:1.3;letter-spacing:2px;
+  margin-bottom:12px;
+}
+h2{
+  font-family:'Noto Serif TC',serif;
+  font-size:clamp(1.4rem,3vw,2rem);
+  font-weight:700;color:var(--ink);
+  line-height:1.3;margin-bottom:16px;
+  padding-bottom:8px;
+  border-bottom:2px solid var(--ink-light);
+}
+h3{
+  font-size:clamp(1rem,2vw,1.3rem);
+  font-weight:700;color:var(--accent);
+  margin:16px 0 8px;
+}
+p,.desc{
+  font-size:clamp(0.85rem,1.5vw,1rem);
+  color:var(--ink);line-height:1.8;
+  margin-bottom:8px;
+}
+.dim{color:var(--ink-dim)}
+.accent{color:var(--accent);font-weight:700}
+.blue{color:var(--blue);font-weight:700}
+.green{color:var(--green);font-weight:700}
+
+/* Highlight tag */
+.tag{
+  display:inline-block;
+  padding:2px 12px;border-radius:4px;
+  font-size:0.85rem;font-weight:700;
+  margin:2px 4px;
+}
+.tag-red{background:var(--accent-bg);color:var(--accent)}
+.tag-blue{background:var(--blue-bg);color:var(--blue)}
+.tag-green{background:var(--green-bg);color:var(--green)}
+.tag-orange{background:var(--orange-bg);color:var(--orange)}
+.tag-purple{background:var(--purple-bg);color:var(--purple)}
+
+/* Cover */
+.cover-page{
+  display:flex;flex-direction:column;
+  justify-content:center;align-items:center;
+  text-align:center;
+  background:linear-gradient(135deg,#f5f0e1 0%,#e8dcc8 100%);
+}
+.cover-page h1{
+  font-size:clamp(2.2rem,5vw,3.5rem);
+  letter-spacing:4px;margin-bottom:8px;
+}
+.cover-sub{
+  font-size:clamp(1rem,2vw,1.4rem);
+  color:var(--ink-dim);margin-top:8px;
+  letter-spacing:2px;
+}
+.cover-line{
+  width:120px;height:3px;
+  background:var(--accent);
+  margin:20px auto;border-radius:2px;
+}
+.cover-badge{
+  margin-top:24px;
+  padding:8px 24px;
+  border:2px solid var(--ink-light);
+  border-radius:20px;
+  font-size:0.85rem;color:var(--ink-dim);
+  letter-spacing:1px;
+}
+
+/* Case card */
+.case-card{
+  background:var(--paper-dark);
+  border-radius:8px;padding:16px 20px;
+  margin:8px 0;
+  border-left:4px solid var(--accent);
+}
+.case-card.blue-border{border-left-color:var(--blue)}
+.case-card.green-border{border-left-color:var(--green)}
+.case-card.orange-border{border-left-color:var(--orange)}
+.case-card.purple-border{border-left-color:var(--purple)}
+
+.case-label{
+  font-size:0.75rem;font-weight:700;
+  text-transform:uppercase;letter-spacing:2px;
+  color:var(--accent);margin-bottom:6px;
+}
+.case-label.blue{color:var(--blue)}
+.case-label.green{color:var(--green)}
+.case-label.orange{color:var(--orange)}
+.case-label.purple{color:var(--purple)}
+
+/* Flow diagram */
+.flow{
+  display:flex;align-items:center;
+  gap:0;margin:20px 0;flex-wrap:wrap;
+  justify-content:center;
+}
+.flow-step{
+  padding:10px 16px;
+  border-radius:6px;
+  font-size:clamp(0.7rem,1.2vw,0.85rem);
+  font-weight:700;color:#fff;
+  text-align:center;
+  min-width:100px;
+  opacity:0;transform:translateX(-20px);
+  transition:all 0.5s cubic-bezier(0.34,1.56,0.64,1);
+}
+.flow-step.in{opacity:1;transform:translateX(0)}
+.flow-step:nth-child(1){background:var(--blue)}
+.flow-step:nth-child(3){background:var(--orange)}
+.flow-step:nth-child(5){background:#e67e22}
+.flow-step:nth-child(7){background:var(--accent)}
+.flow-step:nth-child(9){background:#c0392b}
+.flow-arrow{
+  font-size:1.2rem;color:var(--ink-light);
+  margin:0 4px;
+  opacity:0;
+  transition:opacity 0.3s ease;
+}
+.flow-arrow.in{opacity:1}
+
+/* Two column */
+.two-col{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:16px;margin:12px 0;
+}
+.col-box{
+  background:var(--paper-dark);
+  border-radius:8px;padding:16px;
+}
+.col-box h3{margin-top:0}
+
+/* Compare table */
+.compare{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:0;margin:12px 0;
+  border-radius:8px;overflow:hidden;
+  border:1px solid var(--ink-light);
+}
+.compare-header{
+  padding:10px 14px;font-weight:700;
+  font-size:0.85rem;text-align:center;
+}
+.compare-header.left{background:rgba(192,57,43,0.12);color:var(--accent)}
+.compare-header.right{background:rgba(39,174,96,0.12);color:var(--green)}
+.compare-cell{
+  padding:8px 14px;font-size:0.8rem;
+  line-height:1.6;color:var(--ink);
+  border-top:1px solid var(--line);
+}
+.compare-cell.left{background:rgba(192,57,43,0.03)}
+.compare-cell.right{background:rgba(39,174,96,0.03)}
+
+/* Expandable */
+.expandable{
+  margin:8px 0;
+  border:1px solid var(--ink-light);
+  border-radius:8px;overflow:hidden;
+}
+.expand-header{
+  padding:12px 16px;
+  background:var(--paper-dark);
+  cursor:pointer;
+  display:flex;align-items:center;
+  gap:8px;
+  font-weight:700;font-size:0.9rem;
+  color:var(--ink);
+  transition:background 0.2s;
+  user-select:none;
+}
+.expand-header:hover{background:#ddd4be}
+.expand-icon{
+  transition:transform 0.3s;
+  font-size:0.7rem;
+}
+.expand-header.open .expand-icon{transform:rotate(90deg)}
+.expand-body{
+  max-height:0;overflow:hidden;
+  transition:max-height 0.4s ease;
+  padding:0 16px;
+}
+.expand-body.open{
+  max-height:600px;
+  padding:12px 16px;
+}
+
+/* Question box */
+.q-box{
+  background:rgba(41,128,185,0.06);
+  border:1px dashed var(--blue);
+  border-radius:8px;
+  padding:12px 16px;margin:12px 0;
+}
+.q-box .q-title{
+  font-size:0.8rem;font-weight:700;
+  color:var(--blue);margin-bottom:6px;
+  letter-spacing:1px;
+}
+.q-box ul{
+  list-style:none;padding:0;
+}
+.q-box li{
+  font-size:0.85rem;color:var(--ink);
+  padding:4px 0;line-height:1.6;
+}
+.q-box li::before{
+  content:'▸ ';color:var(--blue);font-weight:700;
+}
+
+/* Insight box */
+.insight{
+  background:rgba(230,126,34,0.08);
+  border-left:4px solid var(--orange);
+  border-radius:0 8px 8px 0;
+  padding:12px 16px;margin:12px 0;
+  font-size:0.85rem;line-height:1.7;
+}
+
+/* Summary list */
+.summary-list{
+  list-style:none;padding:0;
+}
+.summary-list li{
+  padding:8px 0;
+  border-bottom:1px solid var(--line);
+  font-size:0.9rem;line-height:1.6;
+  display:flex;align-items:baseline;gap:8px;
+}
+.summary-list .num{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:24px;height:24px;border-radius:50%;
+  background:var(--accent);color:#fff;
+  font-size:0.7rem;font-weight:700;flex-shrink:0;
+}
+
+/* ===== Worksheet styles ===== */
+.ws-badge{
+  display:inline-block;
+  background:var(--green-bg);
+  color:var(--green);
+  font-size:0.7rem;font-weight:700;
+  padding:3px 10px;border-radius:10px;
+  letter-spacing:1px;
+  margin-bottom:12px;
+}
+.ws-field{
+  margin:6px 0;
+}
+.ws-field label{
+  display:block;
+  font-size:0.8rem;font-weight:700;
+  color:var(--ink-dim);
+  margin-bottom:4px;
+  letter-spacing:0.5px;
+}
+.ws-field textarea{
+  width:100%;
+  min-height:48px;
+  padding:8px 12px;
+  border:1px dashed var(--ink-light);
+  border-radius:6px;
+  background:rgba(255,255,255,0.5);
+  font-family:'Noto Sans TC',sans-serif;
+  font-size:0.85rem;
+  color:var(--ink);
+  line-height:1.6;
+  resize:vertical;
+  transition:border-color 0.2s,background 0.2s;
+}
+.ws-field textarea:focus{
+  outline:none;
+  border-color:var(--blue);
+  background:rgba(255,255,255,0.8);
+  box-shadow:0 0 0 3px rgba(41,128,185,0.08);
+}
+.ws-field textarea::placeholder{
+  color:var(--ink-light);
+  font-style:italic;
+}
+.ws-two-col{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;margin:8px 0;
+}
+.ws-col{
+  background:rgba(255,255,255,0.3);
+  border-radius:8px;padding:12px;
+  border:1px solid var(--ink-light);
+}
+.ws-col h3{margin-top:0;font-size:0.95rem}
+.ws-col .ws-field textarea{min-height:36px}
+
+/* Navigation */
+.nav{
+  position:fixed;bottom:20px;
+  left:50%;transform:translateX(-50%);
+  display:flex;gap:12px;align-items:center;
+  z-index:200;
+}
+.nav-btn{
+  width:44px;height:44px;border-radius:50%;
+  border:none;background:rgba(44,36,22,0.8);
+  color:#fff;font-size:1.2rem;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all 0.2s;
+  box-shadow:0 2px 8px rgba(0,0,0,0.3);
+}
+.nav-btn:hover{background:var(--accent);transform:scale(1.1)}
+.nav-btn:disabled{opacity:0.3;cursor:default;transform:none}
+.nav-btn:disabled:hover{background:rgba(44,36,22,0.8)}
+.nav-count{
+  font-size:0.8rem;color:#fff;
+  background:rgba(44,36,22,0.6);
+  padding:4px 14px;border-radius:12px;
+  letter-spacing:1px;
+}
+
+/* Progress bar */
+.progress{
+  position:fixed;top:0;left:0;
+  height:3px;background:var(--accent);
+  z-index:200;transition:width 0.5s ease;
+}
+
+/* Responsive */
+@media(max-width:768px){
+  .page{padding:32px 24px 32px 48px}
+  .page::before{left:36px}
+  .rings{left:-14px;width:28px}
+  .ring{width:22px;height:22px;border-width:2px}
+  .two-col,.ws-two-col{grid-template-columns:1fr}
+  .compare{grid-template-columns:1fr}
+  .flow{flex-direction:column;gap:4px}
+  .flow-arrow{transform:rotate(90deg)}
+  h1{font-size:1.8rem}
+  h2{font-size:1.3rem}
+}
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<div class="notebook">
+  <div class="book">
+    <!-- Rings -->
+    <div class="rings">
+      <div class="ring"></div><div class="ring"></div><div class="ring"></div><div class="ring"></div>
+      <div class="ring"></div><div class="ring"></div><div class="ring"></div><div class="ring"></div>
+    </div>
+
+    <!-- ==================== Page 1: Cover ==================== -->
+    <div class="page cover-page active">
+      <div class="cover-line"></div>
+      <h1>薩提爾模式</h1>
+      <p class="cover-sub">歸納自我世界觀</p>
+      <div class="cover-line"></div>
+      <p class="cover-sub" style="font-size:0.95rem;margin-top:12px;">互動式復盤筆記</p>
+      <div class="cover-badge">NLP 高階執行師證照班 ｜ 薩提爾殿堂</div>
+      <p class="dim" style="margin-top:32px;font-size:0.8rem">點擊右側或按 → 翻頁</p>
+      <span class="page-num"></span>
+    </div>
+
+    <!-- ==================== Page 2: Case Overview ==================== -->
+    <div class="page">
+      <h2>個案情境總覽</h2>
+      <p class="dim" style="font-size:0.8rem;margin-bottom:12px">親子溝通、銷售、談判、輔導⋯等個案</p>
+      <div class="case-card">
+        <div class="case-label">事件 Event</div>
+        <p>去辦住院醫師職域開發講座，有 <span class="accent">1 個</span>願意談後續規劃，<span class="accent">10 個</span>不願意離開了</p>
+      </div>
+      <div class="case-card blue-border">
+        <div class="case-label blue">角色 Role</div>
+        <p>我是一個財務顧問，傳遞勞保優化內容。面對不同心態的醫師群體</p>
+      </div>
+      <div class="case-card green-border">
+        <div class="case-label green">關係 Relationship</div>
+        <p>當時很緊張、講話結巴、低自尊、害怕被洗臉和被挑戰</p>
+      </div>
+      <div class="case-card orange-border">
+        <div class="case-label orange">主觀想法 Subjective</div>
+        <p>勞保優化可以幫到他們；覺得是自己表現讓他們不信任</p>
+      </div>
+      <div class="case-card purple-border">
+        <div class="case-label purple">改變態度 Attitude</div>
+        <p>態度從容、展現權威、設計暖場問題、建立信任</p>
+      </div>
+      <span class="page-num"></span>
+    </div>
+
+    <!-- ==================== Page 3: Event ==================== -->
+    <div class="page">
+      <h2>事件分析</h2>
+      <div class="case-card">
+        <p style="font-size:1.05rem;font-weight:500">去辦<span class="accent">住院醫師職域開發講座</span></p>
+        <p style="margin-top:8px">主題：勞保如何優化</p>
+      </div>
+      <div class="two-col" style="margin-top:16px">
+        <div class="col-box" style="border-top:3px solid var(--green)">
+          <h3 style="color:var(--green)">願意的 1 位醫師</h3>
+          <p>客家人精神，每一分錢都得來不易，有更多錢為什麼不要？</p>
+          <p class="dim" style="font-size:0.8rem;margin-top:8px">→ 對「省錢」有高度敏感，價值觀與講座內容一致</p>
+        </div>
+        <div class="col-box" style="border-top:3px solid var(--accent)">
+          <h3 style="color:var(--accent)">不願意的 10 位醫師</h3>
+          <p>有的是看不起我、不差那筆錢（自尊心），有的是覺得政府靠不住（靠自己比較實在）</p>
+          <p class="dim" style="font-size:0.8rem;margin-top:8px">→ 自我認同與社會地位感驅動了拒絕</p>
+        </div>
+      </div>
+      <div class="insight">
+        <strong>洞察：</strong>同一場講座、同一個訊息，卻因聽眾的<span class="accent">內在地圖</span>不同而產生截然相反的反應。這正是薩提爾所說：「問題本身不是問題，應對問題的方式才是問題」
+      </div>
+      <span class="page-num"></span>
+    </div>
+
+    <!-- ==================== Page 4: Role ==================== -->
+    <div class="page">
+      <h2>角色分析</h2>
+      <h3>我的角色定位</h3>
+      <div class="case-card">
+        <p><span class="tag tag-blue">財務顧問</span> 當天傳遞的內容是勞保如何優化</p>
+        <p class="dim" style="font-size:0.85rem;margin-top:6px">身份認知：專業服務者 → 但在當下感受到的是「推銷者」的角色壓力</p>
+      </div>
+      <h3>對方的角色呈現</h3>
+      <div class="two-col">
+        <div class="col-box">
+          <p><span class="tag tag-green">1 位願意規劃的醫師</span></p>
+          <p style="font-size:0.85rem;margin-top:4px">務實、開放接受新資訊、重視每一分錢的價值</p>
+        </div>
+        <div class="col-box">
+          <p><span class="tag tag-red">10 位不願意的醫師</span></p>
+          <p style="font-size:0.85rem;margin-top:4px">自尊心驅動：「你看不起我」→ 不差那筆錢<br>獨立信念：「政府靠不住」→ 靠自己比較實在</p>
+        </div>
+      </div>
+      <div class="q-box">
+        <div class="q-title">課堂引導問題</div>
+        <ul>
+          <li>你在這個情境中，是用什麼「角色」在與對方互動？</li>
+          <li>對方看到的你，是「專家」還是「推銷員」？</li>
+          <li>角色定位的落差，如何影響了溝通的結果？</li>
+        </ul>
+      </div>
+      <span class="page-num"></span>
+    </div>
+
+    <!-- ==================== Page 5: Relationship ==================== -->
+    <div class="page">
+      <h2>關係分析</h2>
+      <div class="case-card">
+        <div class="case-label">我的內在狀態</div>
+        <p>很緊張，講話有一點<span class="accent">結巴</span>，有一點<span class="accent">討好</span></p>
+        <p style="margin-top:4px">發現自己是<span class="accent">低自尊</span>的、沒有自信的</p>
+        <p style="margin-top:4px">害怕被<span class="accent">洗臉</span>、被<span class="accent">挑戰</span>、很<span class="accent">緊張</span></p>
+      </div>
+      <div class="case-card blue-border" style="margin-top:12px">
+        <div class="case-label blue">對方的姿態</div>
+        <p>有的醫師<span class="blue">高高在上</span>，表情似乎透露著：<br>「你不要浪我休息的時間，不然我會不高興」</p>
+      </div>
+      <div class="insight">
+        <strong>薩提爾觀點：</strong>這段關係呈現了典型的<span class="accent">等級模式</span>——醫師處於「支配者」位置，財務顧問不自覺地進入「服從者」位置。當自我價值越低，應對方式越受困。
+      </div>
+      <div class="expandable">
+        <div class="expand-header" onclick="toggleExpand(this)">
+          <span class="expand-icon">▶</span>
+          連結：討好型生存姿態特徵
+        </div>
+        <div class="expand-body">
+          <p style="font-size:0.85rem"><span class="tag tag-red">語言</span> 附和、「這都是我的錯」、沒有你我什麼都不是</p>
+          <p style="font-size:0.85rem"><span class="tag tag-orange">情感</span> 乞求、感到無助、懇求的表情與聲音</p>
+          <p style="font-size:0.85rem"><span class="tag tag-blue">行為</span> 虛弱的身體姿勢、嚴守紀律、行為軟弱屈服</p>
+          <p style="font-size:0.85rem"><span class="tag tag-purple">內在體驗</span> 覺得自己無足輕重、毫無價值</p>
+          <p class="dim" style="font-size:0.8rem;margin-top:8px">→ 討好型：忽略自我，顧及情境與他人</p>
+        </div>
+      </div>
+      <span class="page-num"></span>
+    </div>
+
+    <!-- ==================== Page 6: Subjective ==================== -->
+    <div class="page">
+      <h2>主觀想法分析</h2>
+      <div class="case-card green-border">
+        <div class="case-label green">正向信念</div>
+        <p style="font-size:1.05rem">勞保優化是<span class="green">可以幫助到他們</span>的</p>
+        <p class="dim" style="font-size:0.85rem;margin-top:4px">→ 對自己提供的價值有基本信心</p>
+      </div>
+      <div class="case-card" style="margin-top:12px">
+        <div class="case-label">歸因方向</div>
+        <p style="font-size:1.05rem">我想可能是<span class="accent">我的表現</span>，讓他們覺得我沒有自信，所以<span class="accent">不信任我</span></p>
+        <p class="dim" style="font-size:0.85rem;margin-top:4px">→ 向內歸因：將對方的拒絕歸因於自己的不足</p>
+      </div>
+      <div class="insight" style="margin-top:16px">
+        <strong>關鍵矛盾：</strong>理智上知道「內容有價值」，但情緒上卻被「我不夠好」的信念綁架。這正是薩提爾所說的<span class="accent">內外不一致</span>——頭腦知道一件事，身體卻做出另一件事。
+      </div>
+      <div class="q-box">
+        <div class="q-title">反思問題</div>
+        <ul>
+          <li>「不信任我」這個結論，是事實還是你的投射？</li>
+          <li>如果對方的拒絕不是因為「你」，而是因為「他自己的內在地圖」呢？</li>
+          <li>薩提爾信念：「感受是屬於我們的，我們擁有它」——你的感受告訴你什麼？</li>
+        </ul>
+      </div>
+      <span class="page-num"></span>
+    </div>
+
+    <!-- ==================== Page 7: Changed Attitude ==================== -->
+    <div class="page">
+      <h2>改變的態度</h2>
+      <div class="case-card green-border">
+        <div class="case-label green">決定改變的方向</div>
+        <p>態度要<span class="green">從容</span>，不要刻意討好</p>
+        <p style="margin-top:6px">要展現一些<span class="green">權威的證明</span>，說明自己是專業值得信任的資源</p>
+        <p style="margin-top:6px">設計一些<span class="green">暖場問題</span>：</p>
+        <p style="margin-left:16px">一方面<span class="blue">降低防備心</span></p>
+        <p style="margin-left:16px">一方面<span class="blue">建立關係</span>，順便建立權威信任</p>
+      </div>
+      <div style="margin-top:16px">
+        <h3>改變的三個維度</h3>
+        <div class="two-col">
+          <div class="col-box" style="text-align:center;border-top:3px solid var(--accent)">
+            <p style="font-size:1.5rem;margin-bottom:4px">🎭</p>
+            <p style="font-weight:700">姿態轉變</p>
+            <p class="dim" style="font-size:0.8rem">討好 → 從容一致</p>
+          </div>
+          <div class="col-box" style="text-align:center;border-top:3px solid var(--blue)">
+            <p style="font-size:1.5rem;margin-bottom:4px">🛡️</p>
+            <p style="font-weight:700">策略轉變</p>
+            <p class="dim" style="font-size:0.8rem">被動等待 → 主動暖場</p>
+          </div>
+        </div>
+      </div>
+      <div class="insight">
+        <strong>薩提爾觀點：</strong>這個改變的方向，正是從<span class="accent">等級模式</span>（我需要被接受才有價值）邁向<span class="green">成長模式</span>（我本身就是有價值的專業者）的轉變。<br>
+        關鍵信念：「願意改變」本身就是最重要的一步。
+      </div>
+      <span class="page-num"></span>
+    </div>
+
+    <!-- ==================== Page 8: Five Steps Flow ==================== -->
+    <div class="page">
+      <h2>薩提爾治療模式應用</h2>
+      <p class="dim" style="margin-bottom:20px">五步驟流程</p>
+      <div class="flow">
+        <div class="flow-step" style="background:var(--blue)">導出<br>內在地圖</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step" style="background:var(--orange)">擴充<br>內在地圖</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step" style="background:#e67e22">辨認有效<br>自我認同</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step" style="background:var(--accent)">辨認等級模式<br>或成長模式</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step" style="background:#922">協助從等級<br>切換至成長</div>
+      </div>
+      <div style="margin-top:24px">
+        <div class="expandable">
+          <div class="expand-header" onclick="toggleExpand(this)"><span class="expand-icon">▶</span> Step 1：導出內在地圖的核心問題</div>
+          <div class="expand-body"><p style="font-size:0.85rem">受困的事件為何？→ 涉及的角色為何？→ 角色關係鏈為何？→ 對這件事的看法/信念為何？→ 對這件事的未來期望為何？</p></div>
+        </div>
+        <div class="expandable">
+          <div class="expand-header" onclick="toggleExpand(this)"><span class="expand-icon">▶</span> Step 2：擴充內在地圖的核心問題</div>
+          <div class="expand-body"><p style="font-size:0.85rem">當事件被解決會是如何？→ 角色會有何種改變？→ 關係如何維持？是否有其必要？→ 當呈現新的結果會是如何？→ 對於新的結果有何想法/信念？</p></div>
+        </div>
+        <div class="expandable">
+          <div class="expand-header" onclick="toggleExpand(this)"><span class="expand-icon">▶</span> Step 3：辨認有效自我認同的核心問題</div>
+          <div class="expand-body"><p style="font-size:0.85rem">受困中的角色為何？→ 受困角色的價值為何？→ 角色定位與誰/什麼衝突？→ 新的結果是否產生新的角色？→ 若有，其角色的價值為何？</p></div>
+        </div>
+      </div>
+      <p class="dim" style="font-size:0.8rem;margin-top:16px;text-align:center">接下來將逐步應用於本個案中 →</p>
+      <span class="page-num"></span>
+    </div>
+
+    <!-- ==================== Page 9: Step 1 — Example ==================== -->
+    <div class="page">
+      <h2>Step 1：導出內在地圖</h2>
+      <div class="two-col">
+        <div class="col-box" style="border-top:3px solid var(--blue)">
+          <h3 style="color:var(--blue);margin-top:0">「自己」的內在地圖</h3>
+          <p style="font-size:0.85rem"><span class="tag tag-blue">事件</span> 辦醫師講座，多數人拒絕</p>
+          <p style="font-size:0.85rem"><span class="tag tag-blue">角色</span> 財務顧問（但感覺像推銷員）</p>
+          <p style="font-size:0.85rem"><span class="tag tag-blue">關係</span> 我卑、對方尊 → 不對等</p>
+          <p style="font-size:0.85rem"><span class="tag tag-blue">信念</span> 是我不夠好，才讓人不信任</p>
+          <p style="font-size:0.85rem"><span class="tag tag-blue">期望</span> 希望被認可、被接受</p>
+        </div>
+        <div class="col-box" style="border-top:3px solid var(--accent)">
+          <h3 style="color:var(--accent);margin-top:0">「對方（醫師）」的內在地圖</h3>
+          <p style="font-size:0.85rem"><span class="tag tag-red">事件</span> 休息時被拉去聽財務講座</p>
+          <p style="font-size:0.85rem"><span class="tag tag-red">角色</span> 專業醫師（高社會地位）</p>
+          <p style="font-size:0.85rem"><span class="tag tag-red">關係</span> 你是來「要」我東西的人</p>
+          <p style="font-size:0.85rem"><span class="tag tag-red">信念</span> 我不差這筆錢／政府靠不住</p>
+          <p style="font-size:0.85rem"><span class="tag tag-red">期望</span> 不要浪費我的時間</p>
+        </div>
+      </div>
+      <div class="insight">
+        <strong>地圖不是實際疆域：</strong>雙方都在用自己的「內在地圖」詮釋同一場講座。你看到的是「被拒絕」，對方看到的是「被打擾」。兩張地圖描述的是<strong>不同的世界</strong>。
+      </div>
+      <div class="q-box">
+        <div class="q-title">引導問題</div>
+        <ul>
+          <li>對方的「不耐煩」，是針對你這個人，還是針對這個情境？</li>
+          <li>如果你是醫師，休息時間被叫去聽講座，你的感受會是什麼？</li>
+        </ul>
+      </div>
+      <span class="page-num"></span>
+    </div>
+
+    <!-- ==================== Page 10: Step 1 — Worksheet ==================== -->
+    <div class="page">
+      <div class="ws-badge">✍ 學員練習</div>
+      <h2>Step 1 練習：導出你的內在地圖</h2>
+      <p class="dim" style="font-size:0.8rem;margin-bottom:8px">請回想一個你受困的情境，分別填寫「自己」和「對方」的內在地圖</p>
+
+      <div class="ws-two-col">
+        <div class="ws-col">
+          <h3 style="color:var(--blue)">「自己」的內在地圖</h3>
+          <div class="ws-field"><label>受困的事件為何？</label><textarea placeholder="描述你遇到的情境..."></textarea></div>
+          <div class="ws-field"><label>你在事件中的角色為何？</label><textarea placeholder="你覺得自己是什麼角色？"></textarea></div>
+          <div class="ws-field"><label>角色關係鏈為何？</label><textarea placeholder="你和對方之間的關係是..."></textarea></div>
+          <div class="ws-field"><label>對這件事的看法/信念為何？</label><textarea placeholder="你當時怎麼看待這件事？"></textarea></div>
+          <div class="ws-field"><label>對這件事的未來期望為何？</label><textarea placeholder="你希望結果是什麼？"></textarea></div>
+        </div>
+        <div class="ws-col">
+          <h3 style="color:var(--accent)">「對方」的內在地圖</h3>
+          <div class="ws-field"><label>對方經歷的事件為何？</label><textarea placeholder="從對方的角度看，發生了什麼？"></textarea></div>
+          <div class="ws-field"><label>對方的角色為何？</label><textarea placeholder="對方認為自己是什麼角色？"></textarea></div>
+          <div class="ws-field"><label>對方感受的關係為何？</label><textarea placeholder="對方怎麼看待你們的關係？"></textarea></div>
+          <div class="ws-field"><label>對方的看法/信念為何？</label><textarea placeholder="對方怎麼看待這件事？"></textarea></div>
+          <div class="ws-field"><label>對方的期望為何？</label><textarea placeholder="對方希望的結果是什麼？"></textarea></div>
+        </div>
+      </div>
+      <span class="page-num"></span>
+    </div>
+
+    <!-- ==================== Page 11: Step 2 — Example ==================== -->
+    <div class="page">
+      <h2>Step 2：擴充內在地圖</h2>
+      <div class="two-col">
+        <div class="col-box" style="border-top:3px solid var(--blue)">
+          <h3 style="color:var(--blue);margin-top:0">擴充「自己」的地圖</h3>
+          <p style="font-size:0.85rem"><span class="tag tag-blue">解決後</span> 從容自信地分享專業，不在乎是否被接受</p>
+          <p style="font-size:0.85rem"><span class="tag tag-blue">角色改變</span> 推銷員 → 專業顧問/教育者</p>
+          <p style="font-size:0.85rem"><span class="tag tag-blue">關係維持</span> 不需要每個人都買單，平等交流即可</p>
+          <p style="font-size:0.85rem"><span class="tag tag-blue">新結果</span> 即使只有 1 人願意，也是成功的開始</p>
+          <p style="font-size:0.85rem"><span class="tag tag-blue">新信念</span> 我的價值不取決於別人是否接受</p>
+        </div>
+        <div class="col-box" style="border-top:3px solid var(--accent)">
+          <h3 style="color:var(--accent);margin-top:0">擴充「對方（醫師）」的地圖</h3>
+          <p style="font-size:0.85rem"><span class="tag tag-red">解決後</span> 感受到這是有價值的資訊分享</p>
+          <p style="font-size:0.85rem"><span class="tag tag-red">角色改變</span> 被推銷的人 → 獲得資源的人</p>
+          <p style="font-size:0.85rem"><span class="tag tag-red">關係維持</span> 從上對下 → 專業對專業</p>
+          <p style="font-size:0.85rem"><span class="tag tag-red">新結果</span> 主動想了解更多</p>
+          <p style="font-size:0.85rem"><span class="tag tag-red">新信念</span> 這個顧問是值得信任的專家</p>
+        </div>
+      </div>
+      <div class="insight">
+        <strong>如何擴充對方的地圖？</strong><br>
+        ① 用暖場問題讓對方從「被動聽講」變成「主動參與」<br>
+        ② 展現權威證明（案例、數據），改變對方對你角色的認知<br>
+        ③ 用對方的語言說話——醫師重視的是「精準」和「數據」
+      </div>
+      <span class="page-num"></span>
+    </div>
+
+    <!-- ==================== Page 12: Step 2 — Worksheet ==================== -->
+    <div class="page">
+      <div class="ws-badge">✍ 學員練習</div>
+      <h2>Step 2 練習：擴充你的內在地圖</h2>
+      <p class="dim" style="font-size:0.8rem;margin-bottom:8px">延續你在 Step 1 寫的個案，想像事件被解決後的樣貌</p>
+
+      <div class="ws-two-col">
+        <div class="ws-col">
+          <h3 style="color:var(--blue)">擴充「自己」的地圖</h3>
+          <div class="ws-field"><label>當事件被解決會是如何？</label><textarea placeholder="想像最好的結果..."></textarea></div>
+          <div class="ws-field"><label>你的角色會有何種改變？</label><textarea placeholder="你會變成什麼角色？"></textarea></div>
+          <div class="ws-field"><label>關係如何維持？是否有其必要？</label><textarea placeholder="這段關係需要怎麼調整？"></textarea></div>
+          <div class="ws-field"><label>新的結果呈現後會是如何？</label><textarea placeholder="如果達到了，生活會有什麼不同？"></textarea></div>
+          <div class="ws-field"><label>對新結果的想法/信念？</label><textarea placeholder="你會怎麼看待這個新的自己？"></textarea></div>
+        </div>
+        <div class="ws-col">
+          <h3 style="color:var(--accent)">擴充「對方」的地圖</h3>
+          <div class="ws-field"><label>對方眼中的解決會是如何？</label><textarea placeholder="對方會覺得什麼是好的結果？"></textarea></div>
+          <div class="ws-field"><label>對方的角色會如何改變？</label><textarea placeholder="對方的角色認知會有什麼轉變？"></textarea></div>
+          <div class="ws-field"><label>你可以做什麼來擴充對方的地圖？</label><textarea placeholder="具體行動策略是什麼？"></textarea></div>
+          <div class="ws-field"><label>對方看到新結果後的反應？</label><textarea placeholder="對方可能會怎麼想？"></textarea></div>
+          <div class="ws-field"><label>對方可能產生的新信念？</label><textarea placeholder="對方對你的看法會怎麼改變？"></textarea></div>
+        </div>
+      </div>
+      <span class="page-num"></span>
+    </div>
+
+    <!-- ==================== Page 13: Step 3 — Example ==================== -->
+    <div class="page">
+      <h2>Step 3：辨別有效的自我認同</h2>
+      <div class="case-card">
+        <div class="case-label">受困中的角色</div>
+        <p>「不被信任的財務顧問」——覺得自己的表現讓對方不信任</p>
+      </div>
+      <div class="case-card orange-border" style="margin-top:8px">
+        <div class="case-label orange">受困角色的價值</div>
+        <p>如果被接受 → 我就有價值<br>如果被拒絕 → 我就沒有價值</p>
+        <p class="dim" style="font-size:0.8rem;margin-top:4px">→ 自我價值與外在反饋<strong>綁定</strong>，這不是有效的自我認同</p>
+      </div>
+      <div class="case-card blue-border" style="margin-top:8px">
+        <div class="case-label blue">角色定位衝突</div>
+        <p>「我是專業的」vs「別人不把我當專業」→ 內在認同與外在回饋產生衝突</p>
+      </div>
+      <div class="case-card green-border" style="margin-top:8px">
+        <div class="case-label green">新的角色與價值</div>
+        <p><span class="green">「有效的自我認同」：</span>我是有能力的專業顧問，我的價值來自於我的專業知識和助人的意願，<strong>不取決於</strong>對方是否當場接受。</p>
+      </div>
+      <div class="insight">
+        <strong>薩提爾信念：</strong>「任何應對方式皆是自我價值層次的展現；當自我價值愈高，其應對方式愈健康。」<br>建立有效的自我認同，是從等級模式轉向成長模式的根基。
+      </div>
+      <span class="page-num"></span>
+    </div>
+
+    <!-- ==================== Page 14: Step 3 — Worksheet ==================== -->
+    <div class="page">
+      <div class="ws-badge">✍ 學員練習</div>
+      <h2>Step 3 練習：辨別你的自我認同</h2>
+      <p class="dim" style="font-size:0.8rem;margin-bottom:12px">審視你在受困情境中的自我認同，找出有效 vs 無效的認同</p>
+
+      <div class="ws-field"><label>在受困情境中，你的角色是什麼？</label><textarea placeholder="你覺得自己是一個怎樣的人？"></textarea></div>
+      <div class="ws-field"><label>這個受困角色的價值為何？（你覺得自己重要嗎？為什麼？）</label><textarea placeholder="我的價值取決於..."></textarea></div>
+      <div class="ws-field"><label>你的角色定位與誰/什麼產生衝突？</label><textarea placeholder="我認為自己是...，但對方/環境卻..."></textarea></div>
+      <div class="ws-field"><label>如果事件解決了，是否會產生新的角色？那個角色是什麼？</label><textarea placeholder="如果一切順利，我會成為..."></textarea></div>
+      <div class="ws-field"><label>新角色的價值為何？</label><textarea placeholder="這個新角色的價值來源是..."></textarea></div>
+
+      <div class="insight" style="margin-top:8px">
+        <strong>自我檢查：</strong>你目前的自我認同，是「有效的」（來自內在）還是「無效的」（依賴外在認可）？<br>
+        有效的自我認同 = 價值來自<strong>我是誰</strong>，而非<strong>別人怎麼看我</strong>
+      </div>
+      <span class="page-num"></span>
+    </div>
+
+    <!-- ==================== Page 15: Step 4 — Example ==================== -->
+    <div class="page">
+      <h2>Step 4：辨別等級模式 vs 成長模式</h2>
+      <div class="compare">
+        <div class="compare-header left">等級模式 Hierarchy</div>
+        <div class="compare-header right">成長模式 Growth</div>
+        <div class="compare-cell left" style="font-weight:700;font-size:0.75rem;color:var(--accent)">對關係的定義</div>
+        <div class="compare-cell right" style="font-weight:700;font-size:0.75rem;color:var(--green)">對關係的定義</div>
+        <div class="compare-cell left">醫師 = 上位者<br>顧問 = 求人者<br>不是支配就是服從</div>
+        <div class="compare-cell right">人與人平等<br>角色僅代表某段關係的作用<br>對相似與差異皆接納</div>
+        <div class="compare-cell left" style="font-weight:700;font-size:0.75rem;color:var(--accent)">對事件的定義</div>
+        <div class="compare-cell right" style="font-weight:700;font-size:0.75rem;color:var(--green)">對事件的定義</div>
+        <div class="compare-cell left">被拒絕 = 我失敗了<br>只有一種解讀方式<br>接受權威的判定</div>
+        <div class="compare-cell right">事件有許多變化<br>多種解決方法<br>用自己的標準選擇適當方法</div>
+        <div class="compare-cell left" style="font-weight:700;font-size:0.75rem;color:var(--accent)">對改變的態度</div>
+        <div class="compare-cell right" style="font-weight:700;font-size:0.75rem;color:var(--green)">對改變的態度</div>
+        <div class="compare-cell left">維持現狀才安全<br>改變是不正常的<br>熟悉的比舒適的有價值</div>
+        <div class="compare-cell right">安全感來自變化中的信心<br>改變是持續且無可避免的<br>痛苦是需要改變的訊號</div>
+      </div>
+      <div class="insight">
+        <strong>個案診斷：</strong>此個案在講座當下主要處於<span class="accent">等級模式</span>——將醫師放在上位、自己放在下位，拒絕被解讀為失敗，害怕改變現狀。
+      </div>
+      <span class="page-num"></span>
+    </div>
+
+    <!-- ==================== Page 16: Step 4 — Worksheet ==================== -->
+    <div class="page">
+      <div class="ws-badge">✍ 學員練習</div>
+      <h2>Step 4 練習：辨別你的模式</h2>
+      <p class="dim" style="font-size:0.8rem;margin-bottom:12px">分析你的受困情境，在四個維度上分別歸納等級模式與成長模式的特徵</p>
+
+      <div class="ws-field"><label>【對關係的定義】你在受困情境中，如何定義你跟對方的關係？屬於等級還是成長？</label><textarea placeholder="我和對方的關係像是...（上對下？平等？支配服從？）"></textarea></div>
+      <div class="ws-field"><label>【對個體的定義】你如何看待自己？需要服從規則才能被接納，還是能用內在力量定義自己？</label><textarea placeholder="我覺得自己需要...才能被接受 / 我認為自己本身就..."></textarea></div>
+      <div class="ws-field"><label>【對事件的定義】你怎麼解讀這件事？只有一種結果，還是有多種可能？</label><textarea placeholder="這件事的結果只能是... / 其實可以有多種解讀..."></textarea></div>
+      <div class="ws-field"><label>【對改變的態度】你對改變的感受是什麼？害怕還是期待？</label><textarea placeholder="改變讓我感覺..."></textarea></div>
+
+      <div class="insight" style="margin-top:8px">
+        <strong>歸納：</strong>你在受困情境中主要處於哪種模式？
+      </div>
+      <div class="ws-field"><label>我的模式歸納與發現</label><textarea placeholder="我發現自己主要在...模式，因為..."></textarea></div>
+      <span class="page-num"></span>
+    </div>
+
+    <!-- ==================== Page 17: Step 5 — Example ==================== -->
+    <div class="page">
+      <h2>Step 5：從等級模式切換至成長模式</h2>
+      <h3>具體轉換策略</h3>
+      <ul class="summary-list">
+        <li><span class="num">1</span><div><strong>重新定義關係</strong><br><span class="dim" style="font-size:0.85rem">「我不是來求人的，我是來分享專業知識的」→ 平等對話的基礎</span></div></li>
+        <li><span class="num">2</span><div><strong>建立內在自我認同</strong><br><span class="dim" style="font-size:0.85rem">「我的價值不由他人的接受度來定義」→ 自我確認的力量</span></div></li>
+        <li><span class="num">3</span><div><strong>從討好轉為一致性</strong><br><span class="dim" style="font-size:0.85rem">態度從容、不刻意討好 → 同時顧及自我、他人與情境</span></div></li>
+        <li><span class="num">4</span><div><strong>展現權威證明</strong><br><span class="dim" style="font-size:0.85rem">用案例與數據說明專業，讓角色認知自然轉變</span></div></li>
+        <li><span class="num">5</span><div><strong>設計暖場問題</strong><br><span class="dim" style="font-size:0.85rem">降低防備心 + 建立關係 + 建立權威信任 → 三合一策略</span></div></li>
+      </ul>
+      <div class="insight">
+        <strong>成長模式的核心：</strong>薩提爾的一致性表現 = 對自我獨特性的欣賞 + 樂於相信自己與他人 + 願意承擔風險 + 面對改變有靈活開放的態度
+      </div>
+      <span class="page-num"></span>
+    </div>
+
+    <!-- ==================== Page 18: Step 5 — Worksheet ==================== -->
+    <div class="page">
+      <div class="ws-badge">✍ 學員練習</div>
+      <h2>Step 5 練習：設計你的切換策略</h2>
+      <p class="dim" style="font-size:0.8rem;margin-bottom:12px">針對你在 Step 4 辨別出的等級模式，設計具體的切換行動</p>
+
+      <div class="ws-field"><label>【重新定義關係】你可以怎麼重新定義你和對方的關係？</label><textarea placeholder="從原本的「...對...」，變成「...對...」"></textarea></div>
+      <div class="ws-field"><label>【建立內在自我認同】寫一句給自己的「有效自我認同」宣言</label><textarea placeholder="我是一個...的人，我的價值來自於..."></textarea></div>
+      <div class="ws-field"><label>【從生存姿態轉為一致性】你會做什麼不同的事？（行為層面的改變）</label><textarea placeholder="我會停止...，開始..."></textarea></div>
+      <div class="ws-field"><label>【具體行動策略】你可以採取哪些具體行動來啟動成長模式？</label><textarea placeholder="具體的 1、2、3 步行動計畫..."></textarea></div>
+      <div class="ws-field"><label>【未來模擬】想像切換成功後的場景，你看到什麼？感受到什麼？</label><textarea placeholder="如果我成功切換了，那個場景是..."></textarea></div>
+
+      <div class="insight" style="margin-top:8px">
+        <strong>薩提爾信念：</strong>「改變是有可能的；即使外在的改變有限，內在的改變仍然是有可能的。」
+      </div>
+      <span class="page-num"></span>
+    </div>
+
+    <!-- ==================== Page 19: Survival Stances ==================== -->
+    <div class="page">
+      <h2>四種生存姿態檢視</h2>
+      <p class="dim" style="font-size:0.85rem;margin-bottom:12px">本個案中出現的姿態模式</p>
+      <div class="case-card" style="border-left-color:var(--orange)">
+        <div class="case-label orange">個案中出現的：討好型</div>
+        <p style="font-size:0.85rem">忽略自我，顧及情境與他人。內心訊息：「我是不重要的！」</p>
+        <p style="font-size:0.85rem;margin-top:4px">後設訊息：不值得被愛、要察言觀色、不可以冒犯他人、都是我的錯</p>
+      </div>
+      <div class="expandable" style="margin-top:8px">
+        <div class="expand-header" onclick="toggleExpand(this)"><span class="expand-icon">▶</span> 其他可能涉及的姿態</div>
+        <div class="expand-body">
+          <p style="font-size:0.85rem;margin-bottom:6px"><span class="tag tag-red">責罵型</span> 醫師方可能呈現——「你從未做好過一件事」「這全都是你的錯」→ 忽視他人，強調自我與情境</p>
+          <p style="font-size:0.85rem;margin-bottom:6px"><span class="tag tag-purple">超理智型</span> 醫師以「客觀數據」拒絕——「政府靠不住是事實」→ 忽視自我與他人感受，強調環境</p>
+        </div>
+      </div>
+      <h3 style="margin-top:16px;color:var(--green)">目標：一致性表現（高自尊）</h3>
+      <div class="compare" style="grid-template-columns:1fr 1fr">
+        <div class="compare-header left">低自尊（等級模式下）</div>
+        <div class="compare-header right">高自尊（成長模式下）</div>
+        <div class="compare-cell left">我想要被愛</div>
+        <div class="compare-cell right">我正被自己與他人所愛</div>
+        <div class="compare-cell left">關注過去，維持現狀</div>
+        <div class="compare-cell right">聚焦現在，願意改變</div>
+        <div class="compare-cell left">通過外在定義、壓抑感受</div>
+        <div class="compare-cell right">接納自我與他人、信任誠實</div>
+        <div class="compare-cell left">內外不一致（討好/責備/超理智/打岔）</div>
+        <div class="compare-cell right">內外一致（做最適合的事）</div>
+      </div>
+      <span class="page-num"></span>
+    </div>
+
+    <!-- ==================== Page 20: Summary ==================== -->
+    <div class="page">
+      <h2>復盤總結</h2>
+      <h3 style="color:var(--blue)">本個案的關鍵洞察</h3>
+      <ul class="summary-list">
+        <li><span class="num" style="background:var(--blue)">1</span><div>「地圖不是實際疆域」——你的內在地圖決定了你如何解讀這場講座</div></li>
+        <li><span class="num" style="background:var(--blue)">2</span><div>討好型姿態讓你進入等級模式，把自己放在「服從者」的位置</div></li>
+        <li><span class="num" style="background:var(--blue)">3</span><div>有效的自我認同不取決於他人的接受，而來自內在的自我確認</div></li>
+        <li><span class="num" style="background:var(--blue)">4</span><div>從等級切換至成長模式，核心是「重新定義關係的價值基礎」</div></li>
+        <li><span class="num" style="background:var(--blue)">5</span><div>改變的行動：從容、展現專業、暖場設計——這些都是一致性的展現</div></li>
+      </ul>
+      <div class="q-box" style="margin-top:16px">
+        <div class="q-title">課堂討論引導</div>
+        <ul>
+          <li>在你的日常工作/生活中，有沒有類似的「等級模式」情境？</li>
+          <li>你最常出現的生存姿態是哪一種？它在保護你什麼？</li>
+          <li>如果用成長模式重新定義那段關係，會有什麼不同？</li>
+          <li>薩提爾說「希望是改變的一大重要成分」——你的希望是什麼？</li>
+        </ul>
+      </div>
+      <div style="text-align:center;margin-top:16px;padding:14px;background:var(--paper-dark);border-radius:8px">
+        <p style="font-family:'Noto Serif TC',serif;font-size:1.1rem;color:var(--ink)">「問題本身不是問題，<br>應對問題的方式才是問題。」</p>
+        <p class="dim" style="font-size:0.8rem;margin-top:8px">—— Virginia Satir</p>
+      </div>
+      <span class="page-num"></span>
+    </div>
+
+  </div>
+</div>
+
+<!-- Navigation -->
+<div class="nav">
+  <button class="nav-btn" id="prevBtn" onclick="goPage(current-1)" disabled>◀</button>
+  <span class="nav-count" id="counter"></span>
+  <button class="nav-btn" id="nextBtn" onclick="goPage(current+1)">▶</button>
+</div>
+
+<script>
+var pages=document.querySelectorAll('.page'),
+    bar=document.getElementById('progress'),
+    counter=document.getElementById('counter'),
+    prevBtn=document.getElementById('prevBtn'),
+    nextBtn=document.getElementById('nextBtn'),
+    current=0,total=pages.length,animating=false;
+
+// Set page numbers
+pages.forEach(function(p,i){
+  var pn=p.querySelector('.page-num');
+  if(pn) pn.textContent=(i+1)+' / '+total;
+});
+
+function goPage(i){
+  if(i<0||i>=total||animating)return;
+  animating=true;
+  var oldPage=pages[current];
+  var newPage=pages[i];
+  var goingForward=i>current;
+  oldPage.classList.remove('active');
+  if(goingForward){
+    oldPage.classList.add('flipped');
+    newPage.classList.remove('flipped','incoming');
+  } else {
+    oldPage.classList.add('incoming');
+    newPage.classList.remove('flipped','incoming');
+  }
+  setTimeout(function(){
+    newPage.classList.add('active');
+    current=i;
+    bar.style.width=((current+1)/total*100)+'%';
+    counter.textContent=(current+1)+' / '+total;
+    prevBtn.disabled=current===0;
+    nextBtn.disabled=current===total-1;
+    triggerAnim();
+    setTimeout(function(){animating=false},400);
+  },100);
+}
+
+function triggerAnim(){
+  var s=pages[current];
+  var steps=s.querySelectorAll('.flow-step');
+  var arrows=s.querySelectorAll('.flow-arrow');
+  if(steps.length){
+    steps.forEach(function(e,i){e.classList.remove('in');setTimeout(function(){e.classList.add('in')},i*250)});
+    arrows.forEach(function(e,i){e.classList.remove('in');setTimeout(function(){e.classList.add('in')},i*250+150)});
+  }
+}
+
+// Keyboard
+document.addEventListener('keydown',function(e){
+  if(document.activeElement&&document.activeElement.tagName==='TEXTAREA')return;
+  if(['ArrowRight','ArrowDown',' '].indexOf(e.key)>-1){e.preventDefault();goPage(current+1)}
+  if(['ArrowLeft','ArrowUp'].indexOf(e.key)>-1){e.preventDefault();goPage(current-1)}
+  if(e.key==='Home'){e.preventDefault();goPage(0)}
+  if(e.key==='End'){e.preventDefault();goPage(total-1)}
+});
+
+// Click (but not on textareas or expandables)
+document.body.addEventListener('click',function(e){
+  if(e.target.closest('textarea,.expandable,.expand-header,.nav'))return;
+  e.clientX>innerWidth/2?goPage(current+1):goPage(current-1);
+});
+
+// Touch swipe
+var tx=0;
+document.body.addEventListener('touchstart',function(e){tx=e.touches[0].clientX},{passive:true});
+document.body.addEventListener('touchend',function(e){
+  if(document.activeElement&&document.activeElement.tagName==='TEXTAREA')return;
+  var d=e.changedTouches[0].clientX-tx;
+  if(Math.abs(d)>50){d<0?goPage(current+1):goPage(current-1)}
+});
+
+function toggleExpand(el){
+  el.classList.toggle('open');
+  el.nextElementSibling.classList.toggle('open');
+}
+
+// Init
+counter.textContent='1 / '+total;
+bar.style.width=(1/total*100)+'%';
+</script>
+
+</body>
+</html>
